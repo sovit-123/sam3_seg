@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sam3-seg"
+version = "0.1.0"
+description = "Image segmentation and binary mask refinement with Meta SAM 3"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["numpy>=1.26,<2", "Pillow>=10,<14"]
+
+[project.optional-dependencies]
+ui = ["gradio>=6.0,<7"]
+inference = [
+    "setuptools>=69,<81", "einops", "pycocotools", "scipy", "scikit-image",
+    "opencv-python-headless>=4.9,<4.12", "psutil", "decord", "matplotlib"
+]
+
+[project.scripts]
+sam3-seg = "sam3_seg.ui:main"
+
+[tool.setuptools]
+packages = ["sam3_seg"]

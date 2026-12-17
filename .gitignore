@@ -1,0 +1,43 @@
+# Python environments and generated packages
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.whl
+/build/
+/dist/
+
+# Tests and local tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+/.aws/
+/.codex/
+/.agents/
+/.cache/
+/.huggingface/
+
+# Model weights and local inference data
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+/checkpoints/
+/weights/
+/uploads/
+/outputs/
+.gradio/
