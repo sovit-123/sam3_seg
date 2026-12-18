@@ -14,7 +14,7 @@ TEXT = "Text prompt"
 MASK = "Binary masks"
 
 
-def run(segmenter, image, mode, text, files, quality, confidence):
+def run(segmenter, image, mode, text, files, quality, confidence, strength=10):
     if not isinstance(image, Image.Image):
         raise ValueError("Upload an image first.")
     if mode == MASK:
@@ -24,7 +24,7 @@ def run(segmenter, image, mode, text, files, quality, confidence):
         for path in files:
             with Image.open(path, formats=["PNG"]) as mask:
                 masks.append(mask.copy())
-        result = segmenter.segment(image, mask=masks)
+        result = segmenter.segment(image, mask=masks, mask_strength=strength)
     elif mode == TEXT:
         if not text or not text.strip():
             raise ValueError("Enter a concept such as 'red car'.")
@@ -53,7 +53,7 @@ def build_app(segmenter=None):
             raise gr.Error("Inference failed. Check the terminal and SAM 3 checkpoint access.") from exc
 
     def switch(mode):
-        return tuple(gr.update(visible=mode == target) for target in (TEXT, MASK, AUTO, TEXT))
+        return tuple(gr.update(visible=mode == target) for target in (TEXT, MASK, AUTO, TEXT, MASK))
 
     with gr.Blocks(title="SAM 3 · Image segmentation") as demo:
         gr.Markdown("# SAM 3 · Image segmentation\nUpload an image to discover regions, find a concept or refine masks.")
@@ -69,14 +69,16 @@ def build_app(segmenter=None):
                                     info="Automatic mode samples a 6 × 6 point grid. Small objects may be missed.")
                 confidence = gr.Slider(0, 1, value=0.5, step=0.01,
                                        label="Minimum detection confidence", visible=False)
+                strength = gr.Slider(0.5, 10, value=10, step=0.5, label="Mask prompt strength",
+                                     info="Magnitude of foreground and background logits.", visible=False)
                 button = gr.Button("Segment image", variant="primary")
             with gr.Column():
                 status = gr.Markdown("The first run loads the SAM 3 checkpoint.")
                 overlay = gr.Image(label="Overlay", format="png", interactive=False, height=330)
                 union = gr.Image(label="Combined binary mask", format="png", interactive=False, height=220)
         gallery = gr.Gallery(label="Individual masks", format="png", columns=4, interactive=False)
-        mode.change(switch, mode, [text, files, quality, confidence], queue=False)
-        button.click(submit, [image, mode, text, files, quality, confidence],
+        mode.change(switch, mode, [text, files, quality, confidence, strength], queue=False)
+        button.click(submit, [image, mode, text, files, quality, confidence, strength],
                      [overlay, union, gallery, status], concurrency_limit=1)
     return demo
 

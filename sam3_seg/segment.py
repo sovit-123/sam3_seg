@@ -60,13 +60,15 @@ class Segmenter:
             load_from_HF=self.checkpoint is None,
         )
 
-    def segment(self, image: Image.Image, *, text=None, mask=None, threshold=None) -> Result:
+    def segment(self, image: Image.Image, *, text=None, mask=None, threshold=None, mask_strength=10.0) -> Result:
         """Use one or more independent binary prompts, one concept, or automatic proposals if neither is supplied."""
         if not isinstance(image, Image.Image):
             raise ValueError("Provide a PIL image.")
         image = image.convert("RGB")
         if text is not None and (mask is not None or not text.strip()):
             raise ValueError("Supply a nonempty concept or a binary mask separately.")
+        if not 0.5 <= mask_strength <= 10:
+            raise ValueError("Mask strength must be between 0.5 and 10.")
         if threshold is None:
             threshold = 0.5 if text else 0.85
         if not 0 <= threshold <= 1:
@@ -89,7 +91,7 @@ class Segmenter:
                 processor = Sam3Processor(self._model, confidence_threshold=threshold)
                 state = processor.set_image(image)
                 results = [
-                    self._predict(processor, state, image.size, text, binary, threshold)
+                    self._predict(processor, state, image.size, text, binary, threshold, mask_strength)
                     for binary in binaries
                 ]
                 if len(results) == 1:
@@ -100,7 +102,7 @@ class Segmenter:
                     results[0].metric,
                 )
 
-    def _predict(self, processor, state, size, text, binary, threshold):
+    def _predict(self, processor, state, size, text, binary, threshold, mask_strength=10.0):
         model = self._model
         if text:
             output = processor.set_text_prompt(prompt=text.strip(), state=state)
@@ -109,7 +111,7 @@ class Segmenter:
             return Result(masks.astype(bool), scores, "Detection confidence")
         if binary is not None:
             encoder = model.inst_interactive_predictor.model.sam_prompt_encoder
-            prompt = mask_logits(binary, encoder.mask_input_size)
+            prompt = mask_logits(binary, encoder.mask_input_size, mask_strength)
             masks, scores, _ = model.predict_inst(
                 state, mask_input=prompt, multimask_output=False
             )

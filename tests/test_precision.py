@@ -26,7 +26,10 @@ class PrecisionTests(unittest.TestCase):
             # Meta's tracker enters autocast on the construction thread.
             context = autocast("cpu", dtype=torch.bfloat16)
             context.__enter__()
-            return SimpleNamespace(context=context)
+            encoder = SimpleNamespace(mask_input_size=(2, 2))
+            tracker = SimpleNamespace(model=SimpleNamespace(sam_prompt_encoder=encoder))
+            return SimpleNamespace(context=context, inst_interactive_predictor=tracker,
+                                   predict_inst=predict_inst)
 
         class Processor:
             def __init__(self, model, confidence_threshold):
@@ -37,9 +40,9 @@ class PrecisionTests(unittest.TestCase):
                     self.model.features = weight @ weight
                 return self.model.features @ weight
 
-            def set_text_prompt(self, prompt, state):
-                scores = (state @ weight).mean().reshape(1)
-                return {"masks": torch.ones(1, 1, 2, 2, dtype=torch.bool), "scores": scores}
+        def predict_inst(state, *, mask_input, multimask_output):
+            scores = (state @ weight).mean().reshape(1)
+            return mask_input > 0, scores.float().numpy(), mask_input
 
         def cpu_autocast(device_type, **kwargs):
             self.assertEqual(device_type, "cuda")
@@ -48,7 +51,7 @@ class PrecisionTests(unittest.TestCase):
         engine = Segmenter()
 
         def request():
-            result = engine.segment(Image.new("RGB", (2, 2)), text="car")
+            result = engine.segment(Image.new("RGB", (2, 2)), mask=Image.new("L", (2, 2), 255))
             return result.scores.tolist(), torch.is_autocast_enabled("cpu")
 
         module = SimpleNamespace(Sam3Processor=Processor)

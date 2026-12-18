@@ -18,5 +18,6 @@ def render(image: Image.Image, result: Result):
         hue = (0.45 + index * 0.618) % 1
         color = np.array(colorsys.hsv_to_rgb(hue, 0.85, 1)) * 255
         overlay[mask] = overlay[mask] * 0.45 + color * 0.55
-        gallery.append((monochrome(mask), f"{index + 1} · {result.metric} {score:.3f}"))
+        caption = f"{index + 1} · {result.metric} {score:.3f}"
+        gallery.append((monochrome(mask), caption))
     return Image.fromarray(overlay), monochrome(result.union), gallery
