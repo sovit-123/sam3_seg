@@ -12,7 +12,7 @@ A local Gradio app and importable Python package for Meta SAM 3. Upload a photo 
 
 These instructions target Linux x86-64, Python 3.12 and an NVIDIA GPU with a driver compatible with the PyTorch CUDA 12.8 wheels. Inference uses CUDA and BF16 autocasting. Use a fresh environment because the project requires NumPy below 2.
 
-Run the commands from the directory containing `app.py` and `pyproject.toml`. The setup uses Git and Conda. The package name is `sam3-seg`, the Python import is `sam3_seg`, and Meta's upstream package is `sam3`.
+The setup uses Git and Conda. The package name is `sam3-seg`, the Python import is `sam3_seg`, and Meta's upstream package is `sam3`.
 
 ### 1. Get the model
 
@@ -31,21 +31,31 @@ python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://down
 python -c "import torch; assert torch.cuda.is_available(), 'CUDA unavailable'; print(torch.cuda.get_device_name(0))"
 ```
 
-### 3. Install the packages
+### 3. Install Meta SAM 3
 
-Install [Meta's repository](https://github.com/facebookresearch/sam3#installation) and this project. Git must be available. Keep the upstream checkout in place for the editable install. If you already have an up-to-date upstream clone, substitute its path and skip cloning.
+With the same environment active, choose where to keep [Meta's repository](https://github.com/facebookresearch/sam3#installation). Run these commands from the directory where you want Git to create the `sam3` folder.
 
 ```bash
-git clone https://github.com/facebookresearch/sam3.git ../facebook-sam3
-python -m pip install -e ../facebook-sam3
+git clone https://github.com/facebookresearch/sam3.git
+cd sam3
+python -m pip install -e .
+```
+
+If you already have a clone, run `python -m pip install -e .` from its root. Keep the checkout in place for the editable install. To record the upstream revision, run `git rev-parse HEAD` inside that checkout.
+
+### 4. Install this app
+
+Switch to the `sam3_seg` project root containing `app.py` and `pyproject.toml`. Keep the same Python environment active.
+
+```bash
 python -m pip install -r requirements.txt
 python -m pip check
 python -c "from sam3.model_builder import build_sam3_image_model; from sam3_seg.ui import build_app; print('Imports OK')"
 ```
 
-Run the requirements command from this project's root. [requirements.txt](requirements.txt) installs the local package in editable mode with both the `inference` and `ui` extras. [pyproject.toml](pyproject.toml) lists the dependencies and version constraints. You can edit the Python source without reinstalling.
+[requirements.txt](requirements.txt) installs the local package in editable mode with both the `inference` and `ui` extras. [pyproject.toml](pyproject.toml) lists the dependencies and version constraints. You can edit the Python source without reinstalling.
 
-PyTorch and Meta SAM 3 are installed separately so you control the CUDA build and upstream revision. The inference extra keeps setuptools below 81 because Meta's builder imports pkg_resources. Record the upstream revision with `git -C ../facebook-sam3 rev-parse HEAD`.
+PyTorch and Meta SAM 3 are installed separately so you control the CUDA build and upstream revision. The inference extra keeps setuptools below 81 because Meta's builder imports pkg_resources.
 
 ## Launch locally
 
