@@ -27,14 +27,16 @@ def binary_mask(mask, image_size: tuple[int, int]) -> np.ndarray:
     return pixels.astype(bool)
 
 
-def mask_logits(binary: np.ndarray, size: tuple[int, int]) -> np.ndarray:
+def mask_logits(binary: np.ndarray, size: tuple[int, int], strength: float = 10.0) -> np.ndarray:
     """Convert a validated boolean mask to one signed float32 prompt (1,H,W)."""
+    if not 0.5 <= strength <= 10:
+        raise ValueError("Mask strength must be between 0.5 and 10.")
     height, width = size
     resized = Image.fromarray(binary).resize((width, height), Image.Resampling.NEAREST)
     if not np.asarray(resized).any():
         raise ValueError("Foreground disappeared at model resolution. Try a larger region.")
     # A heuristic for external binary masks, not calibrated model probabilities.
-    return np.where(np.asarray(resized), 10.0, -10.0).astype(np.float32)[None]
+    return np.where(np.asarray(resized), strength, -strength).astype(np.float32)[None]
 
 
 def distinct_masks(candidates, limit=32, iou_limit=0.8):

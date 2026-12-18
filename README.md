@@ -69,7 +69,7 @@ Open [localhost:7860](http://127.0.0.1:7860). The server binds to loopback with 
 
 - **Automatic** accepts just an image. The app samples a 6 × 6 grid of independent foreground clicks, filters by predicted IoU, skips masks covering at least 98% of the image, and removes overlapping duplicates above 0.8 mask IoU. It retains up to 32 proposals. This heuristic can miss small objects, include background, or produce nested regions. Lower the quality threshold to see more candidates.
 - **Text prompt** accepts a short concept such as “red car”. The threshold filters detection confidence. A blank combined mask means there were no foreground pixels.
-- **Binary masks** accepts one or multiple aligned PNG files. Each file is one independent prompt. Use the displayed image dimensions and orientation, black background (0) and white foreground (255 or 1). Flatten transparency, remove antialiasing and export losslessly. A file containing several regions is still one prompt. Use separate files for distinct objects. The model can change the boundaries or return an empty result. Refinement does not guarantee an improvement.
+- **Binary masks** accepts one or multiple aligned PNG files. Each file is one independent prompt. Use the displayed image dimensions and orientation, black background (0) and white foreground (255 or 1). Flatten transparency, remove antialiasing and export losslessly. A file containing several regions is still one prompt. Use separate files for distinct objects. Adjust **Mask prompt strength** from 0.5 to 10 (default 10). The model can change the boundaries or return an empty result. Refinement does not guarantee an improvement.
 
 Use the image download controls for PNG outputs. Gradio may cache uploads and results in temporary storage. The package itself does not write predictions to disk. For a CUDA memory error, try a smaller source image, reduce other GPU workloads and restart the app. For an access error, confirm the logged-in account is approved for the gated repository or pass a local checkpoint.
 
@@ -97,11 +97,11 @@ engine = Segmenter(checkpoint="/absolute/path/to/sam3.pt")
 image = ImageOps.exif_transpose(Image.open("photo.jpg")).convert("RGB")
 regions = engine.segment(image)
 cars = engine.segment(image, text="car", threshold=0.5)
-refined = engine.segment(image, mask=Image.open("mask.png"))
+refined = engine.segment(image, mask=Image.open("mask.png"), mask_strength=3)
 print(refined.masks.shape, refined.scores, refined.metric)
 ```
 
-Results contain boolean masks shaped (N, H, W), scores shaped (N,), the metric name and a boolean union shaped (H, W). Binary prompts can be PIL images, 2D NumPy arrays or lists of those. External masks are resized with nearest-neighbor sampling to the encoder's reported prompt size and mapped to −10/+10 logits. This conversion is a heuristic. The app does not accept raw logits or probability maps.
+Results contain boolean masks shaped (N, H, W), scores shaped (N,), the metric name and a boolean union shaped (H, W). Binary prompts can be PIL images, 2D NumPy arrays or lists of those. External masks are resized with nearest-neighbor sampling to the encoder's reported prompt size and mapped to signed logits (default −10/+10). This conversion is a heuristic. The app does not accept raw logits or probability maps.
 
 ## Verification
 
